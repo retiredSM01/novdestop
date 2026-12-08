@@ -1,0 +1,74 @@
+name: Build NovaDesk Virtual for Primebook
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - "scripts/patch_novadesk_virtual.py"
+      - ".github/workflows/build-novadesk-vm.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ARM64 Android 11 sandbox APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out NovaDesk build scripts
+        uses: actions/checkout@v4
+
+      - name: Get the virtualization engine source
+        run: |
+          git clone --depth 1 https://github.com/ISEKHON/VirtualApp.git /tmp/VirtualApp
+
+      - name: Apply Primebook lightweight Windows-style skin
+        run: python3 scripts/patch_novadesk_virtual.py /tmp/VirtualApp
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK and ARM64 NDK
+        run: |
+          sdkmanager \
+            "platforms;android-30" \
+            "platforms;android-34" \
+            "build-tools;30.0.3" \
+            "build-tools;34.0.0" \
+            "ndk;21.4.7075529"
+
+      - name: Build the ARM64 debug APK
+        working-directory: /tmp/VirtualApp
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --stacktrace assembleDebug
+
+      - name: Verify APK output
+        run: |
+          test -s /tmp/VirtualApp/app/build/outputs/apk/debug/VirtualApp-1.0.0-arm64-v8a.apk
+          file /tmp/VirtualApp/app/build/outputs/apk/debug/VirtualApp-1.0.0-arm64-v8a.apk
+
+      - name: Upload NovaDesk Virtual APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NovaDesk-Virtual-Android11-ARM64-debug
+          path: /tmp/VirtualApp/app/build/outputs/apk/debug/VirtualApp-1.0.0-arm64-v8a.apk
+          if-no-files-found: error
+
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NovaDesk-Virtual-build-logs
+          path: |
+            /tmp/VirtualApp/app/build/reports/
+            /tmp/VirtualApp/lib/build/reports/
+          if-no-files-found: ignore
