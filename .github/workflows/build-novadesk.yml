@@ -20,7 +20,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cat .novadesk-source/source.tar.xz.b64part-* | base64 --decode > /tmp/novadesk-source.tar.xz
+          cat .novadesk-appspace/source.tar.xz.b64part-* | base64 --decode > /tmp/novadesk-appspace-source.tar.xz
           mkdir -p /tmp/novadesk-project
           tar -xJf /tmp/novadesk-source.tar.xz -C /tmp/novadesk-project
 
@@ -48,6 +48,6 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NovaDesk-2.0-debug-apk
+          name: NovaDesk-2.1-AppSpace-debug-apk
           path: /tmp/novadesk-project/NovaDesk-Standalone-Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
