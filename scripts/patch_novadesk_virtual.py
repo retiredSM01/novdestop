@@ -28,7 +28,8 @@ for rel in ("app/build.gradle", "lib/build.gradle"):
         raise SystemExit(f"Could not find ABI filter in {rel}")
     if rel == "app/build.gradle":
         data = data.replace("targetSdkVersion 33", "targetSdkVersion 30")
-        data = data.replace('versionName "1.0.0"', 'versionName "1.0.0"')
+        data = data.replace("versionCode 1", "versionCode 2")
+        data = data.replace('versionName "1.0.0"', 'versionName "1.0.1"')
         data = data.replace("include 'arm64-v8a', 'armeabi-v7a', 'x86_64'", "include 'arm64-v8a'")
     write(rel, data)
 
@@ -267,4 +268,56 @@ styles = styles.replace('<item name="android:textAllCaps">false</item>',
                         '<item name="android:textAllCaps">false</item>', 1)
 write(styles_rel, styles)
 
-print("Primebook patch applied: Android 11 target, ARM64-only native libraries, Windows 11-inspired dark desktop.")
+
+# Avoid asking users for broad MANAGE_EXTERNAL_STORAGE access on Android 11.
+# VirtualApp's storage layer has an app-private fallback when this permission is absent.
+manifest_rel = "app/src/main/AndroidManifest.xml"
+manifest = read(manifest_rel)
+manifest, removed = re.subn(
+    r'\s*<uses-permission\s+android:name="android.permission.MANAGE_EXTERNAL_STORAGE"[^>]*/>\s*',
+    '\n', manifest, count=1
+)
+if removed != 1:
+    raise SystemExit("Could not remove the All files access permission request")
+write(manifest_rel, manifest)
+
+# Skip the upstream All files access settings screen; continue with scoped/app-private storage.
+splash_activity = r'''package io.virtualapp.splash;
+
+import android.os.Bundle;
+
+import com.lody.virtual.client.core.VirtualCore;
+
+import io.virtualapp.abs.ui.VActivity;
+import io.virtualapp.abs.ui.VUiKit;
+import io.virtualapp.home.NewHomeActivity;
+
+public class SplashActivity extends VActivity {
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        proceedToHome();
+    }
+
+    private void proceedToHome() {
+        VUiKit.defer().when(() -> {
+            long time = System.currentTimeMillis();
+            if (!VirtualCore.get().isEngineLaunched()) {
+                VirtualCore.get().waitForEngine();
+            }
+            long delta = 800L - (System.currentTimeMillis() - time);
+            if (delta > 0) {
+                VUiKit.sleep(delta);
+            }
+        }).done((res) -> {
+            NewHomeActivity.goHome(this);
+            finish();
+            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+        });
+    }
+}
+'''
+write("app/src/main/java/io/virtualapp/splash/SplashActivity.java", splash_activity)
+
+print("Primebook patch applied: Android 11 target, ARM64-only native libraries, no All files access prompt, Windows 11-inspired dark desktop.")
