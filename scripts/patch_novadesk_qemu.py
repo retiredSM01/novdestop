@@ -1,11 +1,7 @@
 #!/usr/bin/env python3
-"""Rebrand a decoded QubeVM APK for NovaDesk without changing its VM engine.
-
-This intentionally preserves QubeVM's Java/native classes and package-scoped
-components. Only user-visible branding, launcher icon, and Material theme are
-changed so the QEMU engine remains intact.
-"""
+"""Rebrand QubeVM for NovaDesk and fix Android document-provider file selection."""
 from pathlib import Path
+import re
 import sys
 import xml.etree.ElementTree as ET
 
@@ -27,18 +23,137 @@ def parse_xml(path: Path):
 def save_xml(tree, path: Path):
     tree.write(path, encoding="utf-8", xml_declaration=True)
 
-# The merged QubeVM manifest keeps the original QEMU app components untouched.
+def patch_saf_file_picker():
+    """Accept supported content:// providers instead of hard-coding one provider authority.
+
+    QEMU opens SAF-selected files through ContentResolver/openFileDescriptor in
+    FileUtils.get_fd(). The previous gate rejected Downloads/Documents providers
+    before that code could try to open them.
+    """
+    candidates = list(ROOT.glob("smali*/com/max2idea/android/qube/files/FileUtils.smali"))
+    if not candidates:
+        candidates = [
+            p for p in ROOT.rglob("FileUtils.smali")
+            if p.as_posix().endswith("/com/max2idea/android/qube/files/FileUtils.smali")
+        ]
+
+    signature = re.compile(
+        r"(?m)^\.method\s+[^\n]*\bgetFileUriFromIntent"
+        r"\(Landroid/app/Activity;Landroid/content/Intent;Z\)Ljava/lang/String;\s*$"
+    )
+    replacement = """.method public static getFileUriFromIntent(Landroid/app/Activity;Landroid/content/Intent;Z)Ljava/lang/String;
+    .locals 5
+
+    if-eqz p1, :return_null
+
+    invoke-virtual {p1}, Landroid/content/Intent;->getData()Landroid/net/Uri;
+    move-result-object v0
+    if-eqz v0, :unsupported
+
+    invoke-virtual {v0}, Landroid/net/Uri;->getScheme()Ljava/lang/String;
+    move-result-object v1
+    if-eqz v1, :unsupported
+
+    const-string v2, "content"
+    invoke-virtual {v2, v1}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
+    move-result v3
+    if-nez v3, :content_uri
+
+    const-string v2, "file"
+    invoke-virtual {v2, v1}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
+    move-result v3
+    if-eqz v3, :unsupported
+
+    invoke-virtual {v0}, Landroid/net/Uri;->getPath()Ljava/lang/String;
+    move-result-object v1
+    return-object v1
+
+    :content_uri
+    invoke-virtual {p1}, Landroid/content/Intent;->getFlags()I
+    move-result v2
+    and-int/lit8 v2, v2, 0x1
+    if-eqz p2, :persist_permission
+    or-int/lit8 v2, v2, 0x2
+
+    :persist_permission
+    :try_start_0
+    invoke-virtual {p0}, Landroid/app/Activity;->getContentResolver()Landroid/content/ContentResolver;
+    move-result-object v3
+    invoke-virtual {v3, v0, v2}, Landroid/content/ContentResolver;->takePersistableUriPermission(Landroid/net/Uri;I)V
+    :try_end_0
+    .catch Ljava/lang/RuntimeException; {:try_start_0 .. :try_end_0} :persist_failed
+    goto :uri_to_string
+
+    :persist_failed
+    move-exception v4
+
+    :uri_to_string
+    invoke-virtual {v0}, Landroid/net/Uri;->toString()Ljava/lang/String;
+    move-result-object v1
+    return-object v1
+
+    :unsupported
+    invoke-static {p0}, Lcom/max2idea/android/qube/files/FileUtils;->showFileNotSupported(Landroid/app/Activity;)V
+
+    :return_null
+    const/4 v0, 0x0
+    return-object v0
+.end method
+"""
+
+    patched = 0
+    for smali_path in candidates:
+        data = smali_path.read_text(encoding="utf-8")
+        match = signature.search(data)
+        if not match:
+            continue
+        end_match = re.search(r"(?m)^\.end method\s*$", data[match.end():])
+        if not end_match:
+            raise SystemExit(f"Could not find end of getFileUriFromIntent in {smali_path}")
+        end_at = match.end() + end_match.end()
+        data = data[:match.start()] + replacement + data[end_at:]
+        smali_path.write_text(data, encoding="utf-8")
+        patched += 1
+
+    if patched != 1:
+        raise SystemExit(
+            "Expected to patch exactly one FileUtils.getFileUriFromIntent method; "
+            f"patched {patched}. The upstream APK layout may have changed."
+        )
+    print("SAF picker fix applied: content:// URIs from Android Documents/Downloads providers are accepted.")
+
+# The Android package ID is changed so this fixed build can be installed
+# beside the earlier test APK, without forcing an uninstall/data wipe.
 manifest_path = ROOT / "AndroidManifest.xml"
 manifest_tree = parse_xml(manifest_path)
 manifest_root = manifest_tree.getroot()
 application = manifest_root.find("application")
 if application is None:
     raise SystemExit("Decoded QubeVM manifest has no <application> node")
+
+old_package = manifest_root.get("package")
+if not old_package:
+    raise SystemExit("Decoded APK manifest has no package ID")
+
+new_package = "com.novadesk.virtualfix"
+for node in manifest_root.iter():
+    # Resolve relative component names before changing the application package.
+    component_name = node.get(ANDROID + "name")
+    if component_name and component_name.startswith("."):
+        node.set(ANDROID + "name", old_package + component_name)
+
+    # Update package-scoped permission/authority strings, not Java class names.
+    for attribute in ("authorities", "permission", "readPermission", "writePermission", "taskAffinity"):
+        value = node.get(ANDROID + attribute)
+        if value and old_package in value:
+            node.set(ANDROID + attribute, value.replace(old_package, new_package))
+
+manifest_root.set("package", new_package)
 application.set(ANDROID + "label", "@string/app_name")
 application.set(ANDROID + "icon", "@drawable/novadesk_icon")
 application.set(ANDROID + "roundIcon", "@drawable/novadesk_icon")
-manifest_root.set(ANDROID + "versionCode", "101")
-manifest_root.set(ANDROID + "versionName", "1.0.0")
+manifest_root.set(ANDROID + "versionCode", "102")
+manifest_root.set(ANDROID + "versionName", "1.0.1")
 save_xml(manifest_tree, manifest_path)
 
 # Update labels in every values folder, including upstream library resources.
@@ -52,11 +167,10 @@ for strings_path in ROOT.glob("res/values*/strings.xml"):
             "app_name": "NovaDesk Virtual",
             "app_short_name": "NovaDesk",
             "welcomeText": (
-                "Welcome to NovaDesk Virtual. This app uses the QEMU virtual "
-                "machine engine to boot a separate guest operating system. "
-                "The guest has its own virtual CPU, memory and disk image. "
-                "Performance depends on the guest architecture and the host "
-                "device. Download guest system images only from trusted sources."
+                "Welcome to NovaDesk Virtual. This app runs a separate guest "
+                "operating system using QEMU. Select local ISO and disk images "
+                "with the Android file picker. If a file is rejected, use the "
+                "device's Downloads or internal shared-storage folder."
             ),
             "about_independent": "NovaDesk Virtual uses the QEMU virtual machine engine.",
         }
@@ -71,8 +185,7 @@ required = {"app_name", "app_short_name"}
 if not required.issubset(updated):
     raise SystemExit(f"Could not find required app strings: {sorted(required - updated)}")
 
-# Apply Windows 11-inspired dark navy surfaces and blue accent to the existing
-# Material 3 theme. Use style items rather than adding a new UI dependency.
+# Apply Windows 11-inspired dark navy surfaces and blue accent.
 style_candidates = list(ROOT.glob("res/values*/styles.xml"))
 if not style_candidates:
     raise SystemExit("No styles.xml found in decoded APK")
@@ -110,8 +223,7 @@ for styles_path in style_candidates:
 if not style_patched:
     raise SystemExit("Could not locate the AppTheme style to apply NovaDesk colors")
 
-# Create a compact NovaDesk launcher icon: four blue panes on a dark rounded
-# square. Vector drawable remains sharp on different Primebook screen densities.
+# Compact Windows-style NovaDesk launcher icon.
 icon_path = ROOT / "res/drawable/novadesk_icon.xml"
 icon_path.parent.mkdir(parents=True, exist_ok=True)
 icon_path.write_text("""<?xml version="1.0" encoding="utf-8"?>
@@ -127,4 +239,5 @@ icon_path.write_text("""<?xml version="1.0" encoding="utf-8"?>
 </vector>
 """, encoding="utf-8")
 
-print("NovaDesk branding applied. QEMU/native VM engine and original VM controls preserved.")
+patch_saf_file_picker()
+print("NovaDesk Virtual 1.0.1 ready: separate install, Windows-inspired theme, and broadened Android SAF file-picker support.")
