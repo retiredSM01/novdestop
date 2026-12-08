@@ -1,20 +1,28 @@
-# NovaDesk 2.0 — Primebook Android Desktop
+# NovaDesk App Space 2.1 — Primebook Android App Launcher
 
-A lightweight macOS-inspired desktop workspace packaged as a standalone Android app for landscape devices such as the Primebook Wi-Fi Gen 1.
+NovaDesk App Space is an independent Android application that provides a searchable launcher for Android apps installed on your Primebook. It is designed for Primebook Wi-Fi Gen 1 and uses its own macOS-inspired interface.
 
-## Build the APK
-1. Open the **Actions** tab.
-2. Select **Build NovaDesk APK**.
-3. Choose **Run workflow**.
-4. Open the completed run and download the `NovaDesk-2.0-debug-apk` artifact.
-5. Extract the artifact and install `app-debug.apk` on the Primebook.
+## What App Space does
+- Lists installed apps that expose a normal Android launcher activity.
+- Searches app names and package IDs.
+- Launches selected apps through Android's regular app-launch mechanism.
+- Keeps NovaDesk's own desktop, Notes and Calculator bundled locally.
+- Displays Android version and the device's virtual-machine capability status.
 
-The APK is a debug build for personal testing, not a Play Store release.
+## Important: this is not an Android virtual machine
+App Space does **not** run an Android guest OS, install or execute arbitrary APKs inside a container, or bypass PrimeOS/Android. When you launch an app, Android starts that app normally under its existing package, permission, security, and compatibility rules. Some apps may not appear or may not work on the Primebook. Apps that require newer Android versions, Google services, special hardware, DRM, or device certification may remain incompatible.
 
-## About NovaDesk
-NovaDesk is an independent Android application with its own launcher activity and locally bundled desktop interface. Its built-in apps work offline and do not depend on PrimeOS-branded applications. Android still runs underneath; the interface is rendered by the Android System WebView embedded inside the app. NovaDesk is not replacement firmware or a bootable operating system.
+The Primebook Wi-Fi Gen 1 is listed with PrimeOS based on Android 11. Android's Virtualization Framework is a newer system-level feature and is not something a regular third-party APK can enable on this device. This project therefore uses the supported app-launcher approach instead of promising a universal Android emulator.
 
-Notes and workspace data are stored in the app's private data area. Export important notes before clearing app data or uninstalling.
+## Build and download the APK
+1. Open the **Actions** tab in this repository.
+2. Choose **Build NovaDesk APK**.
+3. Select **Run workflow** (or wait for the automatic build after a push to `main`).
+4. Open the successful run.
+5. Under **Artifacts**, download `NovaDesk-2.1-AppSpace-debug-apk`.
+6. Extract the artifact ZIP and install `app-debug.apk` on the Primebook.
 
-## Source
-The full Android Studio source project is contained in the `.novadesk-source/` payload and extracted automatically by the GitHub Actions build workflow.
+This is a debug APK for personal testing, not a Play Store release. The App Space build uses a different Android application ID from the earlier NovaDesk 2.0 test build so they can be installed side by side.
+
+## Build environment
+The GitHub Actions workflow reconstructs the compressed Android Studio project from `.novadesk-appspace/`, sets up Java 17 and the Android SDK, then runs Gradle `assembleDebug`.
