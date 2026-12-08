@@ -170,7 +170,7 @@ for strings_path in ROOT.glob("res/values*/strings.xml"):
                 "Welcome to NovaDesk Virtual. This app runs a separate guest "
                 "operating system using QEMU. Select local ISO and disk images "
                 "with the Android file picker. If a file is rejected, use the "
-                "device's Downloads or internal shared-storage folder."
+                "Downloads or internal shared storage."
             ),
             "about_independent": "NovaDesk Virtual uses the QEMU virtual machine engine.",
         }
