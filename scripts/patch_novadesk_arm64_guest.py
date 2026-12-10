@@ -140,6 +140,16 @@ replace_method(machine, "getEnableKVM", "()I", """.method public getEnableKVM()I
     const/4 v0, 0x0
     return v0
 .end method""")
+replace_method(machine, "getNetwork", "()Ljava/lang/String;", """.method public getNetwork()Ljava/lang/String;
+    .locals 1
+    const-string v0, "User"
+    return-object v0
+.end method""")
+replace_method(machine, "getNetworkCard", "()Ljava/lang/String;", """.method public getNetworkCard()Ljava/lang/String;
+    .locals 1
+    const-string v0, "virtio-net-pci"
+    return-object v0
+.end method""")
 replace_method(machine, "getTcgBuffer", "()I", """.method public getTcgBuffer()I
     .locals 1
     const/16 v0, 0x200
