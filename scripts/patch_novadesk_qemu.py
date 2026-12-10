@@ -135,7 +135,7 @@ old_package = manifest_root.get("package")
 if not old_package:
     raise SystemExit("Decoded APK manifest has no package ID")
 
-new_package = "com.novadesk.virtualfix"
+new_package = "com.novadesk.virtualfix.fluent"
 for node in manifest_root.iter():
     # Resolve relative component names before changing the application package.
     component_name = node.get(ANDROID + "name")
@@ -152,8 +152,8 @@ manifest_root.set("package", new_package)
 application.set(ANDROID + "label", "@string/app_name")
 application.set(ANDROID + "icon", "@drawable/novadesk_icon")
 application.set(ANDROID + "roundIcon", "@drawable/novadesk_icon")
-manifest_root.set(ANDROID + "versionCode", "102")
-manifest_root.set(ANDROID + "versionName", "1.0.1")
+manifest_root.set(ANDROID + "versionCode", "103")
+manifest_root.set(ANDROID + "versionName", "1.1.0")
 save_xml(manifest_tree, manifest_path)
 
 # Update labels in every values folder, including upstream library resources.
