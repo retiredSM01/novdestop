@@ -7,8 +7,7 @@ on:
     paths:
       - "scripts/patch_novadesk_qemu.py"
       - "scripts/patch_novadesk_iso_drive.py"
-      - "scripts/patch_novadesk_guest_log.py"
-      - "scripts/patch_novadesk_x64_cpu.py"
+      - "scripts/patch_novadesk_arm64_guest.py"
       - ".github/workflows/build-novadesk-vm.yml"
       - "README.md"
 
@@ -33,7 +32,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Download QubeVM QEMU x86 guest engine
+      - name: Download QubeVM ARM64-host QEMU engine
         shell: bash
         run: |
           set -euo pipefail
@@ -48,13 +47,12 @@ jobs:
             "https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar" \
             --output /tmp/apktool.jar
 
-      - name: Decode and apply NovaDesk Windows-style branding
+      - name: Configure NovaDesk Mac-style ARM64 VM
         run: |
           java -jar /tmp/apktool.jar d -f /tmp/qube-arm64.apk -o /tmp/novadesk-decoded
           python3 scripts/patch_novadesk_qemu.py /tmp/novadesk-decoded
           python3 scripts/patch_novadesk_iso_drive.py /tmp/novadesk-decoded
-          python3 scripts/patch_novadesk_guest_log.py /tmp/novadesk-decoded
-          python3 scripts/patch_novadesk_x64_cpu.py /tmp/novadesk-decoded
+          python3 scripts/patch_novadesk_arm64_guest.py /tmp/novadesk-decoded
 
       - name: Install Android build tools
         run: sdkmanager --install "build-tools;37.0.0"
@@ -65,39 +63,39 @@ jobs:
           set -euo pipefail
           java -jar /tmp/apktool.jar b /tmp/novadesk-decoded -o /tmp/novadesk-unsigned.apk
           BT="$ANDROID_HOME/build-tools/37.0.0"
-          "$BT/zipalign" -p -f 4 /tmp/novadesk-unsigned.apk /tmp/NovaDesk-Bliss-Performance-1.2.2-aligned.apk
+          "$BT/zipalign" -p -f 4 /tmp/novadesk-unsigned.apk /tmp/NovaDesk-Mac-Style-VM-2.0.0-aligned.apk
 
           keytool -genkeypair -v \
             -keystore /tmp/novadesk-debug.keystore \
             -storepass android -keypass android \
             -alias novadesk -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=NovaDesk Virtual, O=NovaDesk, C=IN"
+            -dname "CN=NovaDesk Mac-style VM, O=NovaDesk, C=IN"
 
           "$BT/apksigner" sign \
             --ks /tmp/novadesk-debug.keystore \
             --ks-key-alias novadesk \
             --ks-pass pass:android --key-pass pass:android \
-            --out /tmp/NovaDesk-Bliss-Performance-1.2.2-Android11-ARM64.apk \
-            /tmp/NovaDesk-Bliss-Performance-1.2.2-aligned.apk
+            --out /tmp/NovaDesk-Mac-Style-VM-2.0.0-Android11-ARM64.apk \
+            /tmp/NovaDesk-Mac-Style-VM-2.0.0-aligned.apk
 
-          "$BT/apksigner" verify --verbose /tmp/NovaDesk-Bliss-Performance-1.2.2-Android11-ARM64.apk
-          "$BT/aapt" dump badging /tmp/NovaDesk-Bliss-Performance-1.2.2-Android11-ARM64.apk | tee /tmp/apk-badging.txt
+          "$BT/apksigner" verify --verbose /tmp/NovaDesk-Mac-Style-VM-2.0.0-Android11-ARM64.apk
+          "$BT/aapt" dump badging /tmp/NovaDesk-Mac-Style-VM-2.0.0-Android11-ARM64.apk | tee /tmp/apk-badging.txt
           grep -q "sdkVersion:'30'" /tmp/apk-badging.txt
           grep -q "arm64-v8a" /tmp/apk-badging.txt
-          grep -q "NovaDesk Virtual" /tmp/apk-badging.txt
-          test -s /tmp/NovaDesk-Bliss-Performance-1.2.2-Android11-ARM64.apk
+          grep -q "NovaDesk Mac-style VM" /tmp/apk-badging.txt
+          test -s /tmp/NovaDesk-Mac-Style-VM-2.0.0-Android11-ARM64.apk
 
       - name: Upload NovaDesk Virtual APK
         uses: actions/upload-artifact@v4
         with:
-          name: NovaDesk-Bliss-Performance-1.2.2-Android11-ARM64
-          path: /tmp/NovaDesk-Bliss-Performance-1.2.2-Android11-ARM64.apk
+          name: NovaDesk-Mac-Style-VM-2.0.0-Android11-ARM64
+          path: /tmp/NovaDesk-Mac-Style-VM-2.0.0-Android11-ARM64.apk
           if-no-files-found: error
 
       - name: Upload APK metadata and build report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: NovaDesk-Virtual-build-report
+          name: NovaDesk-Mac-Style-VM-build-report
           path: /tmp/apk-badging.txt
           if-no-files-found: ignore
