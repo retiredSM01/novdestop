@@ -152,8 +152,8 @@ manifest_root.set("package", new_package)
 application.set(ANDROID + "label", "@string/app_name")
 application.set(ANDROID + "icon", "@drawable/novadesk_icon")
 application.set(ANDROID + "roundIcon", "@drawable/novadesk_icon")
-manifest_root.set(ANDROID + "versionCode", "107")
-manifest_root.set(ANDROID + "versionName", "1.2.2")
+manifest_root.set(ANDROID + "versionCode", "200")
+manifest_root.set(ANDROID + "versionName", "2.0.0")
 save_xml(manifest_tree, manifest_path)
 
 # Update labels in every values folder, including upstream library resources.
@@ -164,7 +164,7 @@ for strings_path in ROOT.glob("res/values*/strings.xml"):
     for node in tree.getroot().findall("string"):
         name = node.get("name")
         replacements = {
-            "app_name": "NovaDesk Virtual",
+            "app_name": "NovaDesk Mac-style VM",
             "app_short_name": "NovaDesk",
             "welcomeText": (
                 "Welcome to NovaDesk Virtual. This app runs a separate guest "
