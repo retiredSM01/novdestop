@@ -43,7 +43,7 @@ if len(app_candidates) != 1:
 
 app_path = app_candidates[0]
 app_data = app_path.read_text(encoding="utf-8")
-new_arch = "Lcom/max2idea/android/qube/main/Config$Arch;->aarch64:Lcom/max2idea/android/qube/main/Config$Arch;"
+new_arch = "Lcom/max2idea/android/qube/main/Config$Arch;->arm64:Lcom/max2idea/android/qube/main/Config$Arch;"
 old_arches = [
     "Lcom/max2idea/android/qube/main/Config$Arch;->x86:Lcom/max2idea/android/qube/main/Config$Arch;",
     "Lcom/max2idea/android/qube/main/Config$Arch;->x86_64:Lcom/max2idea/android/qube/main/Config$Arch;",
@@ -71,7 +71,7 @@ machine = machine_candidates[0]
 
 replace_method(machine, "getArch", "()Ljava/lang/String;", """.method public getArch()Ljava/lang/String;
     .locals 1
-    const-string v0, "aarch64"
+    const-string v0, "arm64"
     return-object v0
 .end method""")
 replace_method(machine, "getCpu", "()Ljava/lang/String;", """.method public getCpu()Ljava/lang/String;
@@ -151,4 +151,4 @@ replace_method(machine, "getTcgBuffer", "()I", """.method public getTcgBuffer()I
     return v0
 .end method""")
 
-print("NovaDesk Mac-style VM profile applied: AArch64 guest, virt board, UEFI, Cortex-A72, 1.5 GB RAM, KVM auto-detect with 2-thread TCG fallback, virtio-SCSI CD-ROM, ramfb.")
+print("NovaDesk Mac-style VM profile applied: ARM64 guest, virt board, UEFI, Cortex-A72, 1.5 GB RAM, KVM auto-detect with 2-thread TCG fallback, virtio-SCSI CD-ROM, ramfb.")
