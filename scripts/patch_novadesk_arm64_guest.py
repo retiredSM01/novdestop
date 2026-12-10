@@ -47,6 +47,7 @@ new_arch = "Lcom/max2idea/android/qube/main/Config$Arch;->aarch64:Lcom/max2idea/
 old_arches = [
     "Lcom/max2idea/android/qube/main/Config$Arch;->x86:Lcom/max2idea/android/qube/main/Config$Arch;",
     "Lcom/max2idea/android/qube/main/Config$Arch;->x86_64:Lcom/max2idea/android/qube/main/Config$Arch;",
+    "Lcom/max2idea/android/qube/main/Config$Arch;->arm:Lcom/max2idea/android/qube/main/Config$Arch;",
 ]
 old_arch = next((value for value in old_arches if value in app_data), None)
 if old_arch:
