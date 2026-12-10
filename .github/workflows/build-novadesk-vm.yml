@@ -32,14 +32,15 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Download QubeVM ARM64-host QEMU engine
+      - name: Download QubeVM ARM64 guest engine for ARM64 host
         shell: bash
         run: |
           set -euo pipefail
           curl --fail --location --retry 3 \
-            "https://github.com/rhn-1k/QubeVM/releases/download/7.1.5/qube-x86-q11.1.3-android-arm64-v8a-release.apk" \
+            "https://github.com/rhn-1k/QubeVM/releases/download/7.1.5/qube-arm-q11.1.3-android-arm64-v8a-release.apk" \
             --output /tmp/qube-arm64.apk
-          echo "bd771d5668cf759b40101a7e199f5d8b69c41e5b931425fe41ec5ff18476dfd0  /tmp/qube-arm64.apk" | sha256sum --check
+          echo "ecb2e6ac3025a2a40572bd49a16c48df6d479eb4f092caec199df58328af7ae2  /tmp/qube-arm64.apk" | sha256sum --check
+          unzip -Z1 /tmp/qube-arm64.apk | grep -q "lib/arm64-v8a/libqemu-system-aarch64.so"
 
       - name: Download Apktool
         run: |
@@ -63,39 +64,39 @@ jobs:
           set -euo pipefail
           java -jar /tmp/apktool.jar b /tmp/novadesk-decoded -o /tmp/novadesk-unsigned.apk
           BT="$ANDROID_HOME/build-tools/37.0.0"
-          "$BT/zipalign" -p -f 4 /tmp/novadesk-unsigned.apk /tmp/NovaDesk-Mac-Style-VM-2.0.0-aligned.apk
+          "$BT/zipalign" -p -f 4 /tmp/novadesk-unsigned.apk /tmp/NovaDesk-Mac-Style-VM-2.0.1-aligned.apk
 
           keytool -genkeypair -v \
             -keystore /tmp/novadesk-debug.keystore \
             -storepass android -keypass android \
             -alias novadesk -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=NovaDesk Mac-style VM, O=NovaDesk, C=IN"
+            -dname "CN=NovaDesk Mac-style VM 2.0.1, O=NovaDesk, C=IN"
 
           "$BT/apksigner" sign \
             --ks /tmp/novadesk-debug.keystore \
             --ks-key-alias novadesk \
             --ks-pass pass:android --key-pass pass:android \
-            --out /tmp/NovaDesk-Mac-Style-VM-2.0.0-Android11-ARM64.apk \
-            /tmp/NovaDesk-Mac-Style-VM-2.0.0-aligned.apk
+            --out /tmp/NovaDesk-Mac-Style-VM-2.0.1-Android11-ARM64.apk \
+            /tmp/NovaDesk-Mac-Style-VM-2.0.1-aligned.apk
 
-          "$BT/apksigner" verify --verbose /tmp/NovaDesk-Mac-Style-VM-2.0.0-Android11-ARM64.apk
-          "$BT/aapt" dump badging /tmp/NovaDesk-Mac-Style-VM-2.0.0-Android11-ARM64.apk | tee /tmp/apk-badging.txt
+          "$BT/apksigner" verify --verbose /tmp/NovaDesk-Mac-Style-VM-2.0.1-Android11-ARM64.apk
+          "$BT/aapt" dump badging /tmp/NovaDesk-Mac-Style-VM-2.0.1-Android11-ARM64.apk | tee /tmp/apk-badging.txt
           grep -q "sdkVersion:'30'" /tmp/apk-badging.txt
           grep -q "arm64-v8a" /tmp/apk-badging.txt
           grep -q "NovaDesk Mac-style VM" /tmp/apk-badging.txt
-          test -s /tmp/NovaDesk-Mac-Style-VM-2.0.0-Android11-ARM64.apk
+          test -s /tmp/NovaDesk-Mac-Style-VM-2.0.1-Android11-ARM64.apk
 
       - name: Upload NovaDesk Virtual APK
         uses: actions/upload-artifact@v4
         with:
-          name: NovaDesk-Mac-Style-VM-2.0.0-Android11-ARM64
-          path: /tmp/NovaDesk-Mac-Style-VM-2.0.0-Android11-ARM64.apk
+          name: NovaDesk-Mac-Style-VM-2.0.1-Android11-ARM64
+          path: /tmp/NovaDesk-Mac-Style-VM-2.0.1-Android11-ARM64.apk
           if-no-files-found: error
 
       - name: Upload APK metadata and build report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: NovaDesk-Mac-Style-VM-build-report
+          name: NovaDesk-Mac-Style-VM-2.0.1-build-report
           path: /tmp/apk-badging.txt
           if-no-files-found: ignore
