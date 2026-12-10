@@ -43,23 +43,17 @@ if len(app_candidates) != 1:
 
 app_path = app_candidates[0]
 app_data = app_path.read_text(encoding="utf-8")
-clinit_pat = re.compile(r"(?m)^\\.method\\s+static\\s+constructor\\s+<clinit>\\(\\)V\\s*$")
-clinit_matches = list(clinit_pat.finditer(app_data))
-if len(clinit_matches) != 1:
-    raise SystemExit(f"Expected one QubeApplication static initializer; found {len(clinit_matches)}")
-clinit_start = clinit_matches[0].start()
-clinit_end_match = re.search(r"(?m)^\\.end method\\s*$", app_data[clinit_matches[0].end():])
-if not clinit_end_match:
-    raise SystemExit("Could not locate end of QubeApplication static initializer")
-clinit_end = clinit_matches[0].end() + clinit_end_match.end()
-clinit = app_data[clinit_start:clinit_end]
 old_arch = "Lcom/max2idea/android/qube/main/Config$Arch;->x86_64:Lcom/max2idea/android/qube/main/Config$Arch;"
 new_arch = "Lcom/max2idea/android/qube/main/Config$Arch;->aarch64:Lcom/max2idea/android/qube/main/Config$Arch;"
-if old_arch in clinit:
-    clinit = clinit.replace(old_arch, new_arch, 1)
-elif new_arch not in clinit:
-    raise SystemExit("Could not locate default x86_64 architecture assignment in QubeApplication")
-app_data = app_data[:clinit_start] + clinit + app_data[clinit_end:]
+if old_arch in app_data:
+    # In DEX this may be encoded as a static field value or in <clinit>;
+    # replace the first app-default enum reference, wherever Apktool emitted it.
+    app_data = app_data.replace(old_arch, new_arch, 1)
+elif new_arch not in app_data:
+    # Show enough context in CI logs to identify future upstream layout changes.
+    arch_lines = "\\n".join(line for line in app_data.splitlines()
+                             if "arch" in line.lower() or "x86_64" in line)
+    raise SystemExit("Could not locate the default x86_64 enum reference in QubeApplication.smali:\\n" + arch_lines)
 app_path.write_text(app_data, encoding="utf-8")
 
 # Force an ARM64-appropriate virtual board profile. MT8183 has 4 GB RAM,
