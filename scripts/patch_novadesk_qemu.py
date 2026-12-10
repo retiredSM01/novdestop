@@ -152,8 +152,8 @@ manifest_root.set("package", new_package)
 application.set(ANDROID + "label", "@string/app_name")
 application.set(ANDROID + "icon", "@drawable/novadesk_icon")
 application.set(ANDROID + "roundIcon", "@drawable/novadesk_icon")
-manifest_root.set(ANDROID + "versionCode", "106")
-manifest_root.set(ANDROID + "versionName", "1.2.1")
+manifest_root.set(ANDROID + "versionCode", "107")
+manifest_root.set(ANDROID + "versionName", "1.2.2")
 save_xml(manifest_tree, manifest_path)
 
 # Update labels in every values folder, including upstream library resources.
@@ -202,4 +202,4 @@ icon_path.write_text("""<?xml version="1.0" encoding="utf-8"?>
 """, encoding="utf-8")
 
 patch_saf_file_picker()
-print("NovaDesk Virtual Bliss Diagnostic 1.2.1 ready: minimal upstream UI, separate install, and Android SAF file-picker support.")
+print("NovaDesk Virtual Bliss Performance 1.2.2 ready: minimal upstream UI, separate install, and Android SAF file-picker support.")
