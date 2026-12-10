@@ -135,7 +135,7 @@ old_package = manifest_root.get("package")
 if not old_package:
     raise SystemExit("Decoded APK manifest has no package ID")
 
-new_package = "com.novadesk.virtual.macvm"
+new_package = "com.novadesk.virtual.macvm2"
 for node in manifest_root.iter():
     # Resolve relative component names before changing the application package.
     component_name = node.get(ANDROID + "name")
@@ -152,8 +152,8 @@ manifest_root.set("package", new_package)
 application.set(ANDROID + "label", "@string/app_name")
 application.set(ANDROID + "icon", "@drawable/novadesk_icon")
 application.set(ANDROID + "roundIcon", "@drawable/novadesk_icon")
-manifest_root.set(ANDROID + "versionCode", "200")
-manifest_root.set(ANDROID + "versionName", "2.0.0")
+manifest_root.set(ANDROID + "versionCode", "201")
+manifest_root.set(ANDROID + "versionName", "2.0.1")
 save_xml(manifest_tree, manifest_path)
 
 # Update labels in every values folder, including upstream library resources.
@@ -201,4 +201,4 @@ icon_path.write_text("""<?xml version="1.0" encoding="utf-8"?>
 """, encoding="utf-8")
 
 patch_saf_file_picker()
-print("NovaDesk Virtual Bliss Performance 1.2.2 ready: minimal upstream UI, separate install, and Android SAF file-picker support.")
+print("NovaDesk Mac-style VM 2.0.1 ready: AArch64 guest engine and Android SAF file-picker support.")
