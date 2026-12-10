@@ -114,7 +114,23 @@ replace_method(machine, "getEnableMTTCG", "()I", """.method public getEnableMTTC
     return v0
 .end method""")
 replace_method(machine, "getEnableKVM", "()I", """.method public getEnableKVM()I
-    .locals 1
+    .locals 2
+    new-instance v0, Ljava/io/File;
+    const-string v1, "/dev/kvm"
+    invoke-direct {v0, v1}, Ljava/io/File;-><init>(Ljava/lang/String;)V
+    invoke-virtual {v0}, Ljava/io/File;->exists()Z
+    move-result v1
+    if-eqz v1, :no_kvm
+    invoke-virtual {v0}, Ljava/io/File;->canRead()Z
+    move-result v1
+    if-eqz v1, :no_kvm
+    invoke-virtual {v0}, Ljava/io/File;->canWrite()Z
+    move-result v1
+    if-eqz v1, :no_kvm
+    const/4 v0, 0x1
+    return v0
+
+    :no_kvm
     const/4 v0, 0x0
     return v0
 .end method""")
@@ -134,4 +150,4 @@ replace_method(machine, "getTcgBuffer", "()I", """.method public getTcgBuffer()I
     return v0
 .end method""")
 
-print("NovaDesk Mac-style VM profile applied: AArch64 guest, virt board, UEFI, Cortex-A72, 1.5 GB RAM, 2 TCG threads, virtio-SCSI CD-ROM, ramfb.")
+print("NovaDesk Mac-style VM profile applied: AArch64 guest, virt board, UEFI, Cortex-A72, 1.5 GB RAM, KVM auto-detect with 2-thread TCG fallback, virtio-SCSI CD-ROM, ramfb.")
