@@ -43,17 +43,19 @@ if len(app_candidates) != 1:
 
 app_path = app_candidates[0]
 app_data = app_path.read_text(encoding="utf-8")
-old_arch = "Lcom/max2idea/android/qube/main/Config$Arch;->x86_64:Lcom/max2idea/android/qube/main/Config$Arch;"
 new_arch = "Lcom/max2idea/android/qube/main/Config$Arch;->aarch64:Lcom/max2idea/android/qube/main/Config$Arch;"
-if old_arch in app_data:
-    # In DEX this may be encoded as a static field value or in <clinit>;
-    # replace the first app-default enum reference, wherever Apktool emitted it.
+old_arches = [
+    "Lcom/max2idea/android/qube/main/Config$Arch;->x86:Lcom/max2idea/android/qube/main/Config$Arch;",
+    "Lcom/max2idea/android/qube/main/Config$Arch;->x86_64:Lcom/max2idea/android/qube/main/Config$Arch;",
+]
+old_arch = next((value for value in old_arches if value in app_data), None)
+if old_arch:
+    # This QubeVM release defaults to x86; other releases used x86_64.
     app_data = app_data.replace(old_arch, new_arch, 1)
 elif new_arch not in app_data:
-    # Show enough context in CI logs to identify future upstream layout changes.
     arch_lines = "\\n".join(line for line in app_data.splitlines()
-                             if "arch" in line.lower() or "x86_64" in line)
-    raise SystemExit("Could not locate the default x86_64 enum reference in QubeApplication.smali:\\n" + arch_lines)
+                             if "arch" in line.lower() or "x86_64" in line or "->x86:" in line)
+    raise SystemExit("Could not locate the default x86 guest enum reference in QubeApplication.smali:\\n" + arch_lines)
 app_path.write_text(app_data, encoding="utf-8")
 
 # Force an ARM64-appropriate virtual board profile. MT8183 has 4 GB RAM,
