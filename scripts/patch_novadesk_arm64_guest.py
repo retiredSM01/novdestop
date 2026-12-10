@@ -63,13 +63,20 @@ if "Config$Arch;->aarch64" not in method:
         directive_end = reg.end()
     else:
         regs = re.search(r"(?m)^\\s*\\.registers\\s+(\\d+)\\s*$", method)
-        if not regs:
-            raise SystemExit("onCreate has no .locals/.registers directive")
-        # onCreate has p0=this and p1=Bundle, i.e. two input registers.
-        old_total = int(regs.group(1))
-        new_reg = f"v{old_total - 2}"
-        method = method[:regs.start(1)] + str(old_total + 1) + method[regs.end(1):]
-        directive_end = regs.end()
+        if regs:
+            # onCreate has p0=this and p1=Bundle, i.e. two input registers.
+            old_total = int(regs.group(1))
+            new_reg = f"v{old_total - 2}"
+            method = method[:regs.start(1)] + str(old_total + 1) + method[regs.end(1):]
+            directive_end = regs.end()
+        else:
+            # Some Apktool builds omit a zero-local directive entirely.
+            header_end = method.find("\\n") + 1
+            if header_end <= 0:
+                raise SystemExit("Malformed QubeEmuActivity.onCreate method")
+            method = method[:header_end] + "    .locals 1\\n" + method[header_end:]
+            new_reg = "v0"
+            directive_end = header_end + len("    .locals 1")
 
     arch_set = (
         f"    sget-object {new_reg}, Lcom/max2idea/android/qube/main/Config$Arch;->aarch64:Lcom/max2idea/android/qube/main/Config$Arch;\\n"
