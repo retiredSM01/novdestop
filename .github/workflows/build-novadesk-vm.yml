@@ -7,6 +7,7 @@ on:
     paths:
       - "scripts/patch_novadesk_qemu.py"
       - "scripts/patch_novadesk_iso_drive.py"
+      - "scripts/patch_novadesk_guest_log.py"
       - "scripts/patch_novadesk_x64_cpu.py"
       - ".github/workflows/build-novadesk-vm.yml"
       - "README.md"
@@ -52,6 +53,7 @@ jobs:
           java -jar /tmp/apktool.jar d -f /tmp/qube-arm64.apk -o /tmp/novadesk-decoded
           python3 scripts/patch_novadesk_qemu.py /tmp/novadesk-decoded
           python3 scripts/patch_novadesk_iso_drive.py /tmp/novadesk-decoded
+          python3 scripts/patch_novadesk_guest_log.py /tmp/novadesk-decoded
           python3 scripts/patch_novadesk_x64_cpu.py /tmp/novadesk-decoded
 
       - name: Install Android build tools
@@ -63,7 +65,7 @@ jobs:
           set -euo pipefail
           java -jar /tmp/apktool.jar b /tmp/novadesk-decoded -o /tmp/novadesk-unsigned.apk
           BT="$ANDROID_HOME/build-tools/37.0.0"
-          "$BT/zipalign" -p -f 4 /tmp/novadesk-unsigned.apk /tmp/NovaDesk-VM-1.0.0-aligned.apk
+          "$BT/zipalign" -p -f 4 /tmp/novadesk-unsigned.apk /tmp/NovaDesk-Bliss-Diagnostic-1.2.1-aligned.apk
 
           keytool -genkeypair -v \
             -keystore /tmp/novadesk-debug.keystore \
