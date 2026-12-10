@@ -55,28 +55,28 @@ mend = ms[0].end() + mend_match.end()
 method = data[mstart:mend]
 
 if "Config$Arch;->aarch64" not in method:
-    reg = re.search(r"(?m)^\s*\.locals\s+(\d+)\s*$", method)
+    reg = re.search(r"(?m)^\\s*\\.locals\\s+(\\d+)\\s*$", method)
     if reg:
         old_locals = int(reg.group(1))
         new_reg = f"v{old_locals}"
         method = method[:reg.start(1)] + str(old_locals + 1) + method[reg.end(1):]
+        directive_end = reg.end()
     else:
-        regs = re.search(r"(?m)^\s*\.registers\s+(\d+)\s*$", method)
+        regs = re.search(r"(?m)^\\s*\\.registers\\s+(\\d+)\\s*$", method)
         if not regs:
             raise SystemExit("onCreate has no .locals/.registers directive")
         # onCreate has p0=this and p1=Bundle, i.e. two input registers.
         old_total = int(regs.group(1))
         new_reg = f"v{old_total - 2}"
         method = method[:regs.start(1)] + str(old_total + 1) + method[regs.end(1):]
+        directive_end = regs.end()
 
     arch_set = (
-        f"    sget-object {new_reg}, Lcom/max2idea/android/qube/main/Config$Arch;->aarch64:Lcom/max2idea/android/qube/main/Config$Arch;\n"
-        f"    sput-object {new_reg}, Lcom/max2idea/android/qube/main/QubeApplication;->arch:Lcom/max2idea/android/qube/main/Config$Arch;\n"
+        f"    sget-object {new_reg}, Lcom/max2idea/android/qube/main/Config$Arch;->aarch64:Lcom/max2idea/android/qube/main/Config$Arch;\\n"
+        f"    sput-object {new_reg}, Lcom/max2idea/android/qube/main/QubeApplication;->arch:Lcom/max2idea/android/qube/main/Config$Arch;\\n"
     )
-    anchor = "    invoke-static {}, Lcom/max2idea/android/qube/main/QubeApplication;->applyArchQuirks()V"
-    if anchor not in method:
-        raise SystemExit("Could not locate applyArchQuirks() in QubeEmuActivity.onCreate")
-    method = method.replace(anchor, arch_set + anchor, 1)
+    # Inject immediately after the register directive, before any original activity code.
+    method = method[:directive_end] + "\\n" + arch_set + method[directive_end:]
     data = data[:mstart] + method + data[mend:]
     activity.write_text(data, encoding="utf-8")
 
