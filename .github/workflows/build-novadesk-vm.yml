@@ -6,6 +6,7 @@ on:
     branches: [ main ]
     paths:
       - "scripts/patch_novadesk_qemu.py"
+      - "scripts/patch_novadesk_iso_drive.py"
       - ".github/workflows/build-novadesk-vm.yml"
       - "README.md"
 
@@ -49,6 +50,7 @@ jobs:
         run: |
           java -jar /tmp/apktool.jar d -f /tmp/qube-arm64.apk -o /tmp/novadesk-decoded
           python3 scripts/patch_novadesk_qemu.py /tmp/novadesk-decoded
+          python3 scripts/patch_novadesk_iso_drive.py /tmp/novadesk-decoded
 
       - name: Install Android build tools
         run: sdkmanager --install "build-tools;37.0.0"
