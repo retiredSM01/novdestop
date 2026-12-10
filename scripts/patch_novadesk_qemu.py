@@ -135,7 +135,7 @@ old_package = manifest_root.get("package")
 if not old_package:
     raise SystemExit("Decoded APK manifest has no package ID")
 
-new_package = "com.novadesk.virtualfix.stable"
+new_package = "com.novadesk.virtual.blisscore"
 for node in manifest_root.iter():
     # Resolve relative component names before changing the application package.
     component_name = node.get(ANDROID + "name")
@@ -152,8 +152,8 @@ manifest_root.set("package", new_package)
 application.set(ANDROID + "label", "@string/app_name")
 application.set(ANDROID + "icon", "@drawable/novadesk_icon")
 application.set(ANDROID + "roundIcon", "@drawable/novadesk_icon")
-manifest_root.set(ANDROID + "versionCode", "104")
-manifest_root.set(ANDROID + "versionName", "1.1.1")
+manifest_root.set(ANDROID + "versionCode", "105")
+manifest_root.set(ANDROID + "versionName", "1.2.0")
 save_xml(manifest_tree, manifest_path)
 
 # Update labels in every values folder, including upstream library resources.
@@ -185,44 +185,6 @@ required = {"app_name", "app_short_name"}
 if not required.issubset(updated):
     raise SystemExit(f"Could not find required app strings: {sorted(required - updated)}")
 
-# Apply Windows 11-inspired dark navy surfaces and blue accent.
-style_candidates = list(ROOT.glob("res/values*/styles.xml"))
-if not style_candidates:
-    raise SystemExit("No styles.xml found in decoded APK")
-style_patched = False
-for styles_path in style_candidates:
-    tree = parse_xml(styles_path)
-    for style in tree.getroot().findall("style"):
-        if style.get("name") != "AppTheme":
-            continue
-        values = {
-            "colorPrimary": "#2563EB",
-            "colorOnPrimary": "#FFFFFF",
-            "colorSecondary": "#60A5FA",
-            "colorOnSecondary": "#071426",
-            "colorTertiary": "#38BDF8",
-            "colorSurface": "#111D30",
-            "colorOnSurface": "#F8FAFC",
-            "colorSurfaceVariant": "#1B2A41",
-            "colorOnSurfaceVariant": "#A9B8CC",
-            "android:windowBackground": "#0B1220",
-            "android:statusBarColor": "#09111F",
-            "android:navigationBarColor": "#09111F",
-            "android:windowLightStatusBar": "false",
-        }
-        existing = {item.get("name"): item for item in style.findall("item")}
-        for name, value in values.items():
-            item = existing.get(name)
-            if item is None:
-                item = ET.SubElement(style, "item", {"name": name})
-            item.text = value
-        style_patched = True
-    if style_patched:
-        save_xml(tree, styles_path)
-        break
-if not style_patched:
-    raise SystemExit("Could not locate the AppTheme style to apply NovaDesk colors")
-
 # Compact Windows-style NovaDesk launcher icon.
 icon_path = ROOT / "res/drawable/novadesk_icon.xml"
 icon_path.parent.mkdir(parents=True, exist_ok=True)
@@ -240,4 +202,4 @@ icon_path.write_text("""<?xml version="1.0" encoding="utf-8"?>
 """, encoding="utf-8")
 
 patch_saf_file_picker()
-print("NovaDesk Virtual 1.0.1 ready: separate install, Windows-inspired theme, and broadened Android SAF file-picker support.")
+print("NovaDesk Virtual Bliss Core 1.2.0 ready: minimal upstream UI, separate install, and Android SAF file-picker support.")
