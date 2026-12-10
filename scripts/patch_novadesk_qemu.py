@@ -167,10 +167,9 @@ for strings_path in ROOT.glob("res/values*/strings.xml"):
             "app_name": "NovaDesk Mac-style VM",
             "app_short_name": "NovaDesk",
             "welcomeText": (
-                "Welcome to NovaDesk Virtual. This app runs a separate guest "
-                "operating system using QEMU. Select local ISO and disk images "
-                "with the Android file picker. If a file is rejected, use the "
-                "Downloads or internal shared storage."
+                "NovaDesk runs an ARM64 Linux guest with a macOS-inspired desktop. "
+                "Select an ARM64 Linux ISO or virtual disk using the Android file picker. "
+                "This app does not contain or run Apple macOS."
             ),
             "about_independent": "NovaDesk Mac-style VM runs an ARM64 Linux virtual machine using QEMU. It is not Apple macOS.",
         }
