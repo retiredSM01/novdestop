@@ -135,7 +135,7 @@ old_package = manifest_root.get("package")
 if not old_package:
     raise SystemExit("Decoded APK manifest has no package ID")
 
-new_package = "com.novadesk.virtual.blissdiag"
+new_package = "com.novadesk.virtual.macvm"
 for node in manifest_root.iter():
     # Resolve relative component names before changing the application package.
     component_name = node.get(ANDROID + "name")
@@ -172,7 +172,7 @@ for strings_path in ROOT.glob("res/values*/strings.xml"):
                 "with the Android file picker. If a file is rejected, use the "
                 "Downloads or internal shared storage."
             ),
-            "about_independent": "NovaDesk Virtual uses the QEMU virtual machine engine.",
+            "about_independent": "NovaDesk Mac-style VM runs an ARM64 Linux virtual machine using QEMU. It is not Apple macOS.",
         }
         if name in replacements:
             node.text = replacements[name]
