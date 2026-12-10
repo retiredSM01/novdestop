@@ -130,6 +130,18 @@ replace_method("getBootDevice", "()Ljava/lang/String;", """.method public getBoo
     return-object v0
 .end method""")
 
+replace_method("getEnableMTTCG", "()I", """.method public getEnableMTTCG()I
+    .locals 1
+    const/4 v0, 0x1
+    return v0
+.end method""")
+
+replace_method("getCpuNum", "()I", """.method public getCpuNum()I
+    .locals 1
+    const/4 v0, 0x2
+    return v0
+.end method""")
+
 replace_method("getMemory", "()I", """.method public getMemory()I
     .locals 2
 
