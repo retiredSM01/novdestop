@@ -65,7 +65,7 @@ jobs:
           set -euo pipefail
           java -jar /tmp/apktool.jar b /tmp/novadesk-decoded -o /tmp/novadesk-unsigned.apk
           BT="$ANDROID_HOME/build-tools/37.0.0"
-          "$BT/zipalign" -p -f 4 /tmp/novadesk-unsigned.apk /tmp/NovaDesk-Bliss-Diagnostic-1.2.1-aligned.apk
+          "$BT/zipalign" -p -f 4 /tmp/novadesk-unsigned.apk /tmp/NovaDesk-Bliss-Performance-1.2.2-aligned.apk
 
           keytool -genkeypair -v \
             -keystore /tmp/novadesk-debug.keystore \
@@ -77,21 +77,21 @@ jobs:
             --ks /tmp/novadesk-debug.keystore \
             --ks-key-alias novadesk \
             --ks-pass pass:android --key-pass pass:android \
-            --out /tmp/NovaDesk-Bliss-Diagnostic-1.2.1-Android11-ARM64.apk \
-            /tmp/NovaDesk-Bliss-Diagnostic-1.2.1-aligned.apk
+            --out /tmp/NovaDesk-Bliss-Performance-1.2.2-Android11-ARM64.apk \
+            /tmp/NovaDesk-Bliss-Performance-1.2.2-aligned.apk
 
-          "$BT/apksigner" verify --verbose /tmp/NovaDesk-Bliss-Diagnostic-1.2.1-Android11-ARM64.apk
-          "$BT/aapt" dump badging /tmp/NovaDesk-Bliss-Diagnostic-1.2.1-Android11-ARM64.apk | tee /tmp/apk-badging.txt
+          "$BT/apksigner" verify --verbose /tmp/NovaDesk-Bliss-Performance-1.2.2-Android11-ARM64.apk
+          "$BT/aapt" dump badging /tmp/NovaDesk-Bliss-Performance-1.2.2-Android11-ARM64.apk | tee /tmp/apk-badging.txt
           grep -q "sdkVersion:'30'" /tmp/apk-badging.txt
           grep -q "arm64-v8a" /tmp/apk-badging.txt
           grep -q "NovaDesk Virtual" /tmp/apk-badging.txt
-          test -s /tmp/NovaDesk-Bliss-Diagnostic-1.2.1-Android11-ARM64.apk
+          test -s /tmp/NovaDesk-Bliss-Performance-1.2.2-Android11-ARM64.apk
 
       - name: Upload NovaDesk Virtual APK
         uses: actions/upload-artifact@v4
         with:
-          name: NovaDesk-Bliss-Diagnostic-1.2.1-Android11-ARM64
-          path: /tmp/NovaDesk-Bliss-Diagnostic-1.2.1-Android11-ARM64.apk
+          name: NovaDesk-Bliss-Performance-1.2.2-Android11-ARM64
+          path: /tmp/NovaDesk-Bliss-Performance-1.2.2-Android11-ARM64.apk
           if-no-files-found: error
 
       - name: Upload APK metadata and build report
