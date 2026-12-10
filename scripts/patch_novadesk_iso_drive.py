@@ -86,7 +86,7 @@ replacement = """.method private addNoneDrive(Ljava/util/ArrayList;Ljava/lang/St
     const-string v2, ".iso"
     invoke-virtual {v1, v2}, Ljava/lang/String;->endsWith(Ljava/lang/String;)Z
     move-result v1
-    if-nez v1, :skip_iso_options
+    if-eqz v1, :skip_iso_options
 
     const-string v1, ",format=raw,readonly=on"
     invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
