@@ -84,7 +84,7 @@ jobs:
           "$BT/aapt" dump badging /tmp/NovaDesk-Bliss-Diagnostic-1.2.1-Android11-ARM64.apk | tee /tmp/apk-badging.txt
           grep -q "sdkVersion:'30'" /tmp/apk-badging.txt
           grep -q "arm64-v8a" /tmp/apk-badging.txt
-          grep -q "NovaDesk Bliss Diagnostic" /tmp/apk-badging.txt
+          grep -q "NovaDesk Virtual" /tmp/apk-badging.txt
           test -s /tmp/NovaDesk-Bliss-Diagnostic-1.2.1-Android11-ARM64.apk
 
       - name: Upload NovaDesk Virtual APK
