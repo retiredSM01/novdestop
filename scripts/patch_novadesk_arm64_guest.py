@@ -32,60 +32,35 @@ def replace_method(path: Path, name: str, signature: str, body: str):
     data = data[:start] + body + data[end:]
     path.write_text(data, encoding="utf-8")
 
-# Start QubeVM in AArch64 guest mode so it loads qemu-system-aarch64 instead
-# of emulating an x86_64 guest on the MT8183 ARM64 host.
-activity_candidates = list(ROOT.glob("smali*/com/qubevm/main/QubeEmuActivity.smali"))
-if not activity_candidates:
-    activity_candidates = [p for p in ROOT.rglob("QubeEmuActivity.smali")
-                           if p.as_posix().endswith("/com/qubevm/main/QubeEmuActivity.smali")]
-if len(activity_candidates) != 1:
-    raise SystemExit(f"Expected one QubeEmuActivity.smali; found {len(activity_candidates)}")
+# Make AArch64 the application's default guest architecture before activities
+# are created. QubeEmuActivity then loads qemu-system-aarch64 at startup.
+app_candidates = list(ROOT.glob("smali*/com/max2idea/android/qube/main/QubeApplication.smali"))
+if not app_candidates:
+    app_candidates = [p for p in ROOT.rglob("QubeApplication.smali")
+                      if p.as_posix().endswith("/com/max2idea/android/qube/main/QubeApplication.smali")]
+if len(app_candidates) != 1:
+    raise SystemExit(f"Expected one QubeApplication.smali; found {len(app_candidates)}")
 
-activity = activity_candidates[0]
-data = activity.read_text(encoding="utf-8")
-method_pat = re.compile(r"(?m)^\.method public onCreate\(Landroid/os/Bundle;\)V\s*$")
-ms = list(method_pat.finditer(data))
-if len(ms) != 1:
-    raise SystemExit(f"Expected one QubeEmuActivity.onCreate; found {len(ms)}")
-mstart = ms[0].start()
-mend_match = re.search(r"(?m)^\.end method\s*$", data[ms[0].end():])
-if not mend_match:
-    raise SystemExit("Could not find QubeEmuActivity.onCreate end")
-mend = ms[0].end() + mend_match.end()
-method = data[mstart:mend]
-
-if "Config$Arch;->aarch64" not in method:
-    reg = re.search(r"(?m)^\\s*\\.locals\\s+(\\d+)\\s*$", method)
-    if reg:
-        old_locals = int(reg.group(1))
-        new_reg = f"v{old_locals}"
-        method = method[:reg.start(1)] + str(old_locals + 1) + method[reg.end(1):]
-        directive_end = reg.end()
-    else:
-        regs = re.search(r"(?m)^\\s*\\.registers\\s+(\\d+)\\s*$", method)
-        if regs:
-            # onCreate has p0=this and p1=Bundle, i.e. two input registers.
-            old_total = int(regs.group(1))
-            new_reg = f"v{old_total - 2}"
-            method = method[:regs.start(1)] + str(old_total + 1) + method[regs.end(1):]
-            directive_end = regs.end()
-        else:
-            # Some Apktool builds omit a zero-local directive entirely.
-            header_end = method.find("\\n") + 1
-            if header_end <= 0:
-                raise SystemExit("Malformed QubeEmuActivity.onCreate method")
-            method = method[:header_end] + "    .locals 1\\n" + method[header_end:]
-            new_reg = "v0"
-            directive_end = header_end + len("    .locals 1")
-
-    arch_set = (
-        f"    sget-object {new_reg}, Lcom/max2idea/android/qube/main/Config$Arch;->aarch64:Lcom/max2idea/android/qube/main/Config$Arch;\\n"
-        f"    sput-object {new_reg}, Lcom/max2idea/android/qube/main/QubeApplication;->arch:Lcom/max2idea/android/qube/main/Config$Arch;\\n"
-    )
-    # Inject immediately after the register directive, before any original activity code.
-    method = method[:directive_end] + "\\n" + arch_set + method[directive_end:]
-    data = data[:mstart] + method + data[mend:]
-    activity.write_text(data, encoding="utf-8")
+app_path = app_candidates[0]
+app_data = app_path.read_text(encoding="utf-8")
+clinit_pat = re.compile(r"(?m)^\\.method\\s+static\\s+constructor\\s+<clinit>\\(\\)V\\s*$")
+clinit_matches = list(clinit_pat.finditer(app_data))
+if len(clinit_matches) != 1:
+    raise SystemExit(f"Expected one QubeApplication static initializer; found {len(clinit_matches)}")
+clinit_start = clinit_matches[0].start()
+clinit_end_match = re.search(r"(?m)^\\.end method\\s*$", app_data[clinit_matches[0].end():])
+if not clinit_end_match:
+    raise SystemExit("Could not locate end of QubeApplication static initializer")
+clinit_end = clinit_matches[0].end() + clinit_end_match.end()
+clinit = app_data[clinit_start:clinit_end]
+old_arch = "Lcom/max2idea/android/qube/main/Config$Arch;->x86_64:Lcom/max2idea/android/qube/main/Config$Arch;"
+new_arch = "Lcom/max2idea/android/qube/main/Config$Arch;->aarch64:Lcom/max2idea/android/qube/main/Config$Arch;"
+if old_arch in clinit:
+    clinit = clinit.replace(old_arch, new_arch, 1)
+elif new_arch not in clinit:
+    raise SystemExit("Could not locate default x86_64 architecture assignment in QubeApplication")
+app_data = app_data[:clinit_start] + clinit + app_data[clinit_end:]
+app_path.write_text(app_data, encoding="utf-8")
 
 # Force an ARM64-appropriate virtual board profile. MT8183 has 4 GB RAM,
 # so leave headroom for Android and give the guest 1.5 GB plus two TCG vCPUs.
