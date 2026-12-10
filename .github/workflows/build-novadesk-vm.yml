@@ -8,7 +8,6 @@ on:
       - "scripts/patch_novadesk_qemu.py"
       - "scripts/patch_novadesk_iso_drive.py"
       - "scripts/patch_novadesk_x64_cpu.py"
-      - "scripts/patch_novadesk_bios_installer.py"
       - "scripts/patch_novadesk_fluent_ui.py"
       - ".github/workflows/build-novadesk-vm.yml"
       - "README.md"
@@ -55,7 +54,6 @@ jobs:
           python3 scripts/patch_novadesk_qemu.py /tmp/novadesk-decoded
           python3 scripts/patch_novadesk_iso_drive.py /tmp/novadesk-decoded
           python3 scripts/patch_novadesk_x64_cpu.py /tmp/novadesk-decoded
-          python3 scripts/patch_novadesk_bios_installer.py /tmp/novadesk-decoded
           python3 scripts/patch_novadesk_fluent_ui.py /tmp/novadesk-decoded
 
       - name: Install Android build tools
