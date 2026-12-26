@@ -1,0 +1,64 @@
+name: Build NovaDesk PrimeOS Launcher APK
+
+on:
+  push:
+    branches: [ novadesk-primeos-launcher ]
+    paths:
+      - "primeos-launcher/**"
+      - ".github/workflows/build-novadesk-primeos.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compile and verify NovaDesk standalone launcher
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Compile the standalone APK
+        working-directory: primeos-launcher
+        run: gradle --no-daemon --stacktrace assembleDebug
+
+      - name: Verify APK signature, package and Android compatibility
+        working-directory: primeos-launcher
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee /tmp/novadesk-badging.txt
+          grep -q "package: name='com.novadesk.primeos'" /tmp/novadesk-badging.txt
+          grep -q "sdkVersion:'23'" /tmp/novadesk-badging.txt
+          grep -q "targetSdkVersion:'30'" /tmp/novadesk-badging.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml > /tmp/novadesk-manifest.txt
+          grep -q "android.intent.category.HOME" /tmp/novadesk-manifest.txt
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NovaDesk-PrimeOS-Independent-Launcher-Android11
+          path: primeos-launcher/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
